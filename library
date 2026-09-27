@@ -207,6 +207,7 @@ CreateScriptDropdown(Tabs.Combat, "Combat & Protection Features", Combat_Scripts
 -- TAB 3: FARMING & EVENT
 ----------------------------------------------------------------------
 local Farm_Scripts = {
+    ["LTM SCRIPT NEW"] = "https://pastebin.com/raw/dk4R76h7",
     ["Auto collect Honey (event)"] = "https://pastebin.com/raw/XUtWqmCf", 
     ["Auto Buy Bee Shop sniper (event)"] = "https://pastefy.app/FLOSk/raw", 
     ["Auto RNG machine WORKED"] = "https://pastebin.com/raw/p5bFA5EY",
