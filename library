@@ -1,32 +1,106 @@
--- 1. Load WindUI Library
-local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+--[[ Project SAB Aurora x Reverse — FIXED (Delta / Android friendly) ]]
 
-local CoreGui = game:GetService("CoreGui")
+----------------------------------------------------------------------
+-- 0. FATAL ERROR DISPLAY (biar nggak gagal senyap)
+----------------------------------------------------------------------
 local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local plr = Players.LocalPlayer
+
+local function showFatal(msg)
+    local ok, pg = pcall(function() return plr:WaitForChild("PlayerGui", 10) end)
+    if not ok or not pg then return end
+    local sg = Instance.new("ScreenGui")
+    sg.Name = "SAB_Fatal"
+    sg.IgnoreGuiInset = true
+    sg.DisplayOrder = 9999
+    sg.ResetOnSpawn = false
+    sg.Parent = pg
+    local f = Instance.new("Frame")
+    f.Size = UDim2.new(0.9, 0, 0, 110)
+    f.Position = UDim2.new(0.05, 0, 0.08, 0)
+    f.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+    f.BorderSizePixel = 0
+    f.Parent = sg
+    local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = f
+    local t = Instance.new("TextLabel")
+    t.Size = UDim2.fromScale(1, 1)
+    t.BackgroundTransparency = 1
+    t.TextWrapped = true
+    t.TextColor3 = Color3.fromRGB(255, 120, 120)
+    t.Font = Enum.Font.SourceSans
+    t.TextSize = 14
+    t.Text = "SAB Loader error:\n" .. tostring(msg)
+    t.Parent = f
+end
 
 ----------------------------------------------------------------------
--- 2. CREATE WINDUI WINDOW & CATEGORIZED TABS
+-- 1. LOAD WINDUI (multi URL + assert)
 ----------------------------------------------------------------------
-local Window = WindUI:CreateWindow({
-    Title = "Project SAB Aurora x Reverse",
-    Icon = "flame",
-    Author = "by Aurora x Reverse",
-    Folder = "ProjectSABAuroraReverse",
-    Size = UDim2.fromOffset(580, 410),
-    Transparent = true,
-    Theme = "Crimson",
-    Resizable = true,
-    SideBarWidth = 175,
-    HideSearchBar = false,
-    ScrollBarEnabled = true
-})
+local WINDUI_URLS = {
+    "https://github.com/Footagesus/WindUI/releases/latest/download/main.lua",
+    "https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua",
+}
 
--- Sembunyikan tombol open bawaan WindUI agar tidak bertumpuk dengan tombol "P"
-pcall(function()
-    Window:EditOpenButton({
-        Enabled = false
+local WindUI
+for _, url in ipairs(WINDUI_URLS) do
+    local ok, res = pcall(function()
+        local src = game:HttpGet(url)
+        assert(type(src) == "string" and #src > 500, "response kosong")
+        return loadstring(src)()
+    end)
+    if ok and type(res) == "table" then
+        WindUI = res
+        break
+    end
+end
+
+if not WindUI then
+    showFatal("Gagal memuat WindUI. Cek koneksi / link library.")
+    return
+end
+
+----------------------------------------------------------------------
+-- 2. WINDOW (ukuran adaptif mobile)
+----------------------------------------------------------------------
+local isMobile = UIS.TouchEnabled and not UIS.KeyboardEnabled
+local cam = workspace.CurrentCamera
+local vs = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
+local winSize = isMobile
+    and UDim2.fromOffset(math.clamp(vs.X - 48, 300, 430), math.clamp(vs.Y - 150, 320, 470))
+    or UDim2.fromOffset(580, 410)
+
+local Window
+local okWin, errWin = pcall(function()
+    Window = WindUI:CreateWindow({
+        Title = "Project SAB Aurora x Reverse",
+        Icon = "flame",
+        Author = "by Aurora x Reverse",
+        Folder = "ProjectSABAuroraReverse",
+        Size = winSize,
+        Transparent = true,
+        Theme = "Crimson",
+        Resizable = true,
+        SideBarWidth = isMobile and 140 or 175,
+        HideSearchBar = false,
+        ScrollBarEnabled = true,
     })
 end)
+
+if not okWin or not Window then
+    local ok2, err2 = pcall(function()
+        Window = WindUI:CreateWindow({
+            Title = "Project SAB Aurora x Reverse",
+            Icon = "flame",
+            Folder = "ProjectSABAuroraReverse",
+            Size = winSize,
+        })
+    end)
+    if not ok2 or not Window then
+        showFatal("CreateWindow gagal: " .. tostring(errWin or err2))
+        return
+    end
+end
 
 local Tabs = {
     StealSpeed = Window:Tab({ Title = "Steal & Speed", Icon = "zap" }),
@@ -35,58 +109,169 @@ local Tabs = {
     CodeRedeem = Window:Tab({ Title = "Code & Redeem", Icon = "gift" }),
     Duel       = Window:Tab({ Title = "Best Duel", Icon = "trophy" }),
     Utility    = Window:Tab({ Title = "Utility & Misc", Icon = "wrench" }),
-    Settings   = Window:Tab({ Title = "Settings & Discord", Icon = "settings" })
+    Settings   = Window:Tab({ Title = "Settings & Discord", Icon = "settings" }),
 }
 
 ----------------------------------------------------------------------
--- MOBILE FLOATING TOGGLE BUTTON (LOGO "P")
+-- 3. TOGGLE STATE + FUNGSI BUKA/TUTUP
 ----------------------------------------------------------------------
-local ScreenGui = Instance.new("ScreenGui")
-local ToggleButton = Instance.new("TextButton")
-local ToggleCorner = Instance.new("UICorner")
-local ToggleStroke = Instance.new("UIStroke")
+local windowOpen = true
 
-ScreenGui.Name = "ProjectSABAuroraToggleGui"
-ScreenGui.Parent = (CoreGui:FindFirstChild("RobloxGui") or Players.LocalPlayer:WaitForChild("PlayerGui"))
-ScreenGui.ResetOnSpawn = false
-
-ToggleButton.Name = "ToggleButton"
-ToggleButton.Parent = ScreenGui
-ToggleButton.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-ToggleButton.Position = UDim2.new(0.05, 0, 0.2, 0)
-ToggleButton.Size = UDim2.new(0, 50, 0, 50)
-ToggleButton.Font = Enum.Font.SourceSansBold
-ToggleButton.Text = "P"
-ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-ToggleButton.TextSize = 28
-ToggleButton.Active = true
-ToggleButton.Draggable = true
-
-ToggleCorner.CornerRadius = UDim.new(0.5, 0)
-ToggleCorner.Parent = ToggleButton
-
-ToggleStroke.Color = Color3.fromRGB(255, 85, 85)
-ToggleStroke.Thickness = 1.5
-ToggleStroke.Parent = ToggleButton
-
-ToggleButton.MouseButton1Click:Connect(function()
-    if Window and Window.Toggle then
-        Window:Toggle()
+local function doToggle()
+    if not Window then return end
+    local ok = pcall(function()
+        if windowOpen and Window.Close then
+            Window:Close()
+        elseif (not windowOpen) and Window.Open then
+            Window:Open()
+        else
+            Window:Toggle()
+        end
+    end)
+    if ok then
+        windowOpen = not windowOpen
     end
+end
+
+----------------------------------------------------------------------
+-- 4. FLOATING BUTTON "P" (dibuat SEBELUM tombol bawaan dimatikan)
+----------------------------------------------------------------------
+local buttonReady = false
+
+local okBtn = pcall(function()
+    local parent
+    if typeof(gethui) == "function" then
+        local okHui, hui = pcall(gethui)
+        if okHui and hui then parent = hui end
+    end
+    if not parent then
+        parent = plr:WaitForChild("PlayerGui", 10)
+    end
+    if not parent then error("tidak ada parent GUI") end
+
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "ProjectSABAuroraToggleGui"
+    ScreenGui.IgnoreGuiInset = true
+    ScreenGui.ResetOnSpawn = false
+    ScreenGui.DisplayOrder = 999
+    ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    ScreenGui.Parent = parent
+
+    local ToggleButton = Instance.new("TextButton")
+    ToggleButton.Name = "ToggleButton"
+    ToggleButton.Parent = ScreenGui
+    ToggleButton.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+    ToggleButton.Position = UDim2.fromOffset(16, math.floor(vs.Y * 0.2))
+    ToggleButton.Size = UDim2.fromOffset(54, 54)
+    ToggleButton.Font = Enum.Font.SourceSansBold
+    ToggleButton.Text = "P"
+    ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ToggleButton.TextSize = 28
+    ToggleButton.AutoButtonColor = true
+    ToggleButton.Active = true
+    ToggleButton.ZIndex = 50
+
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0.5, 0)
+    Corner.Parent = ToggleButton
+
+    local Stroke = Instance.new("UIStroke")
+    Stroke.Color = Color3.fromRGB(255, 85, 85)
+    Stroke.Thickness = 1.5
+    Stroke.Parent = ToggleButton
+
+    -- Drag yang beneran jalan di touch + mouse
+    local dragging = false
+    local moved = 0
+
+    ToggleButton.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            moved = 0
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+        if not dragging then return end
+        if input.UserInputType ~= Enum.UserInputType.MouseMovement
+            and input.UserInputType ~= Enum.UserInputType.Touch then
+            return
+        end
+
+        local d = input.Delta
+        moved = moved + math.abs(d.X) + math.abs(d.Y)
+
+        local ap = ToggleButton.AbsolutePosition
+        local sz = ToggleButton.AbsoluteSize
+        local nx = math.clamp(ap.X + d.X, 0, math.max(0, vs.X - sz.X))
+        local ny = math.clamp(ap.Y + d.Y, 0, math.max(0, vs.Y - sz.Y))
+        ToggleButton.Position = UDim2.fromOffset(nx, ny)
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType ~= Enum.UserInputType.MouseButton1
+            and input.UserInputType ~= Enum.UserInputType.Touch then
+            return
+        end
+        if dragging and moved < 12 then
+            doToggle()
+        end
+        dragging = false
+    end)
+
+    buttonReady = true
 end)
 
+-- Baru matikan tombol bawaan kalau tombol kita berhasil dibuat
+if buttonReady then
+    pcall(function() Window:EditOpenButton({ Enabled = false }) end)
+end
+
 ----------------------------------------------------------------------
--- HELPER FUNCTION UNTUK MEMBUAT DROPDOWN & TOMBOL EKSEKUSI
+-- 5. HELPER: dropdown + eksekusi script dengan error handling
 ----------------------------------------------------------------------
+local function runRemote(url, label)
+    task.spawn(function()
+        local ok, src = pcall(game.HttpGet, game, url)
+        if not ok or type(src) ~= "string" or #src < 20 then
+            pcall(function()
+                WindUI:Notify({
+                    Title = "Gagal download",
+                    Content = tostring(label) .. " — cek koneksi / link mati",
+                    Duration = 5,
+                    Icon = "x",
+                })
+            end)
+            return
+        end
+
+        local fn, lerr = loadstring(src)
+        if not fn then
+            pcall(function()
+                WindUI:Notify({ Title = "Load error", Content = tostring(lerr), Duration = 6, Icon = "x" })
+            end)
+            return
+        end
+
+        local okRun, rerr = pcall(fn)
+        if not okRun then
+            pcall(function()
+                WindUI:Notify({ Title = "Runtime error", Content = tostring(rerr), Duration = 6, Icon = "x" })
+            end)
+        end
+    end)
+end
+
 local function CreateScriptDropdown(tab, sectionTitle, scriptMap, dropdownTitle)
     tab:Section({
         Title = sectionTitle,
         TextXAlignment = "Left",
-        TextSize = 17
+        TextSize = 17,
     })
 
     local nameList = {}
-    for name, _ in pairs(scriptMap) do
+    for name in pairs(scriptMap) do
         table.insert(nameList, name)
     end
     table.sort(nameList)
@@ -102,7 +287,7 @@ local function CreateScriptDropdown(tab, sectionTitle, scriptMap, dropdownTitle)
         AllowNone = false,
         Callback = function(option)
             selectedScript = type(option) == "table" and option[1] or option
-        end
+        end,
     })
 
     tab:Button({
@@ -111,48 +296,46 @@ local function CreateScriptDropdown(tab, sectionTitle, scriptMap, dropdownTitle)
         Icon = "play",
         Callback = function()
             if selectedScript and scriptMap[selectedScript] then
-                WindUI:Notify({
-                    Title = "Project SAB Aurora x Reverse",
-                    Content = "Executing: " .. tostring(selectedScript),
-                    Duration = 3,
-                    Icon = "terminal"
-                })
-                task.spawn(function()
-                    loadstring(game:HttpGet(scriptMap[selectedScript]))()
+                pcall(function()
+                    WindUI:Notify({
+                        Title = "Project SAB Aurora x Reverse",
+                        Content = "Executing: " .. tostring(selectedScript),
+                        Duration = 3,
+                        Icon = "terminal",
+                    })
                 end)
+                runRemote(scriptMap[selectedScript], selectedScript)
             end
-        end
+        end,
     })
 end
 
 ----------------------------------------------------------------------
--- TAB 1: STEAL & SPEED
+-- 6. TAB 1: STEAL & SPEED
 ----------------------------------------------------------------------
-local StealSpeed_Scripts = {
+CreateScriptDropdown(Tabs.StealSpeed, "Speed & Teleport Features", {
     ["Auto Carry Speed"] = "https://pastebin.com/raw/EV3JZHtZ",
     ["Auto Steal + zeus gear"] = "https://pastebin.com/raw/Vt4QzvSX",
     ["Kanye Flash TP"] = "https://pastebin.com/raw/aG1ZZJau",
     ["FlashTP ice hub"] = "https://pastebin.com/raw/40vnSnnV",
-    ["Nova FlashTP"] = "https://pastebin.com/raw/VmJEpDz1"
-}
-CreateScriptDropdown(Tabs.StealSpeed, "Speed & Teleport Features", StealSpeed_Scripts, "Select Movement Script")
+    ["Nova FlashTP"] = "https://pastebin.com/raw/VmJEpDz1",
+}, "Select Movement Script")
 
 ----------------------------------------------------------------------
--- TAB 2: COMBAT & DEFENSE
+-- 7. TAB 2: COMBAT & DEFENSE
 ----------------------------------------------------------------------
-local Combat_Scripts = {
+CreateScriptDropdown(Tabs.Combat, "Combat & Protection Features", {
     ["Heroz Undetect Full Features"] = "https://raw.githubusercontent.com/projectRverse/heroz/refs/heads/main/herozsb",
     ["Anti Bat"] = "https://pastebin.com/raw/a7zM4eAC",
     ["Worked Anti Ragdoll v1"] = "https://pastebin.com/raw/0bKbxNMv",
     ["Anti Die"] = "https://pastebin.com/raw/ZpNE636e",
-    ["Insta Reset"] = "https://pastebin.com/raw/tkUY2HJm"
-}
-CreateScriptDropdown(Tabs.Combat, "Combat & Protection Features", Combat_Scripts, "Select Combat Script")
+    ["Insta Reset"] = "https://pastebin.com/raw/tkUY2HJm",
+}, "Select Combat Script")
 
 ----------------------------------------------------------------------
--- TAB 3: FARMING & EVENT
+-- 8. TAB 3: FARMING & EVENT
 ----------------------------------------------------------------------
-local Farm_Scripts = {
+CreateScriptDropdown(Tabs.Farm, "Automation & Event Features", {
     ["LTM SCRIPT NEW"] = "https://pastebin.com/raw/dk4R76h7",
     ["Auto collect Honey (event)"] = "https://pastebin.com/raw/XUtWqmCf",
     ["Auto Buy Bee Shop sniper (event)"] = "https://pastefy.app/FLOSk/raw",
@@ -160,28 +343,26 @@ local Farm_Scripts = {
     ["Brainrot Spawner V1"] = "https://raw.githubusercontent.com/projectRverse/spwn/refs/heads/main/newspnwr",
     ["Auto Buy Carpet"] = "https://pastebin.com/raw/1vMhQL0U",
     ["Auto Grab V1"] = "https://pastebin.com/raw/Ncrn0NWs",
-    ["404 Auto Grab"] = "https://pastebin.com/raw/b6sir6sE"
-}
-CreateScriptDropdown(Tabs.Farm, "Automation & Event Features", Farm_Scripts, "Select Farm Script")
+    ["404 Auto Grab"] = "https://pastebin.com/raw/b6sir6sE",
+}, "Select Farm Script")
 
 ----------------------------------------------------------------------
--- TAB 4: CODE & REDEEM
+-- 9. TAB 4: CODE & REDEEM
 ----------------------------------------------------------------------
-local CodeRedeem_Scripts = {
+CreateScriptDropdown(Tabs.CodeRedeem, "Auto Code & Gift Redeemer", {
     ["AMIR Auto code redeemer"] = "https://pastebin.com/raw/CsJFXnFp",
     ["360 Auto redeem code"] = "https://pastebin.com/raw/aSRY18JU",
     ["SpyderHub Auto Gift Code"] = "https://pastebin.com/raw/6DJnLV4H",
     ["Gift Code Snipe v1"] = "https://pastebin.com/raw/h15sLLSX",
     ["NEW Auto code Redemer"] = "https://pastebin.com/raw/h6v8HZaj",
     ["Spook Auto code+ridle"] = "https://pastebin.com/raw/ApTSssC1",
-    ["Auto code redeemer v2"] = "https://pastebin.com/raw/6EvwKti5"
-}
-CreateScriptDropdown(Tabs.CodeRedeem, "Auto Code & Gift Redeemer", CodeRedeem_Scripts, "Select Redeem Script")
+    ["Auto code redeemer v2"] = "https://pastebin.com/raw/6EvwKti5",
+}, "Select Redeem Script")
 
 ----------------------------------------------------------------------
--- TAB 5: BEST DUEL
+-- 10. TAB 5: BEST DUEL
 ----------------------------------------------------------------------
-local Duel_Scripts = {
+CreateScriptDropdown(Tabs.Duel, "Duel Scripts Collection", {
     ["Larph Duel"] = "https://pastebin.com/raw/138HBiRK",
     ["Cryon Duel"] = "https://pastebin.com/raw/tZZk3wS7",
     ["Nail Hub Duel"] = "https://pastebin.com/raw/pMG73qbd",
@@ -189,14 +370,13 @@ local Duel_Scripts = {
     ["Crux Duel v3"] = "https://pastebin.com/raw/prDEZHJh",
     ["Crux Duel for Mobile"] = "https://pastebin.com/raw/nYuNj0MJ",
     ["Moon Duel"] = "https://pastebin.com/raw/pM6aVJHJ",
-    ["OR.s Duel"] = "https://pastebin.com/raw/wgqE3MiN"
-}
-CreateScriptDropdown(Tabs.Duel, "Duel Scripts Collection", Duel_Scripts, "Select Duel Script")
+    ["OR.s Duel"] = "https://pastebin.com/raw/wgqE3MiN",
+}, "Select Duel Script")
 
 ----------------------------------------------------------------------
--- TAB 6: UTILITY & MISC
+-- 11. TAB 6: UTILITY & MISC
 ----------------------------------------------------------------------
-local Utility_Scripts = {
+CreateScriptDropdown(Tabs.Utility, "System & Utility Tools", {
     ["Chilin Auto Joiner"] = "https://pastebin.com/raw/Qv19kXGt",
     ["Best ALL hub"] = "https://pastebin.com/raw/90A03L8y",
     ["Anti Admin Panel"] = "https://pastebin.com/raw/kwucBwdW",
@@ -205,14 +385,13 @@ local Utility_Scripts = {
     ["Empty Map Finder"] = "https://pastebin.com/raw/1CeeY67A",
     ["Irish Hub V1.1"] = "https://pastebin.com/raw/HW6U98FR",
     ["Galaxy Ping Lagger"] = "https://pastebin.com/raw/crG7QHYF",
-    ["ViolanceHub.CC"] = "https://pastebin.com/raw/c3U9pqfn"
-}
-CreateScriptDropdown(Tabs.Utility, "System & Utility Tools", Utility_Scripts, "Select Utility Script")
+    ["ViolanceHub.CC"] = "https://pastebin.com/raw/c3U9pqfn",
+}, "Select Utility Script")
 
 Tabs.Utility:Section({
     Title = "Extra Loaders",
     TextXAlignment = "Left",
-    TextSize = 17
+    TextSize = 17,
 })
 
 Tabs.Utility:Button({
@@ -220,11 +399,8 @@ Tabs.Utility:Button({
     Desc = "Execute Emote & Animation GUI",
     Icon = "sparkles",
     Callback = function()
-        WindUI:Notify({ Title = "Misc Loader", Content = "Executing Emotes...", Duration = 3, Icon = "sparkles" })
-        task.spawn(function()
-            loadstring(game:HttpGet("https://raw.githubusercontent.com/7yd7/Hub/refs/heads/Branch/GUIS/Emotes.lua"))()
-        end)
-    end
+        runRemote("https://raw.githubusercontent.com/7yd7/Hub/refs/heads/Branch/GUIS/Emotes.lua", "Emotes")
+    end,
 })
 
 Tabs.Utility:Button({
@@ -232,29 +408,26 @@ Tabs.Utility:Button({
     Desc = "Execute M7 Admin Loader",
     Icon = "shield",
     Callback = function()
-        WindUI:Notify({ Title = "Misc Loader", Content = "Executing M7 Admin...", Duration = 3, Icon = "shield" })
-        task.spawn(function()
-            loadstring(game:HttpGet("https://mois7.xyz/loader"))()
-        end)
-    end
+        runRemote("https://mois7.xyz/loader", "M7 Admin")
+    end,
 })
 
 ----------------------------------------------------------------------
--- TAB 7: SETTINGS & COMMUNITY DISCORD
+-- 12. TAB 7: SETTINGS & DISCORD
 ----------------------------------------------------------------------
 local DiscordLink = "https://discord.gg/s7k44ZYuys"
 
 Tabs.Settings:Section({
     Title = "Community",
     TextXAlignment = "Left",
-    TextSize = 17
+    TextSize = 17,
 })
 
 Tabs.Settings:Paragraph({
     Title = "Join Our Community!",
     Desc = "Join our Discord server for more scripts, updates, and support:\n" .. DiscordLink,
     Image = "users",
-    ImageSize = 20
+    ImageSize = 20,
 })
 
 Tabs.Settings:Button({
@@ -262,28 +435,34 @@ Tabs.Settings:Button({
     Desc = "Click to copy the Discord link to your clipboard",
     Icon = "copy",
     Callback = function()
-        if setclipboard then
-            setclipboard(DiscordLink)
-            WindUI:Notify({ Title = "Discord Link", Content = "Copied to clipboard!", Duration = 3, Icon = "check" })
+        if typeof(setclipboard) == "function" then
+            pcall(setclipboard, DiscordLink)
+            pcall(function()
+                WindUI:Notify({ Title = "Discord Link", Content = "Copied to clipboard!", Duration = 3, Icon = "check" })
+            end)
         else
-            WindUI:Notify({ Title = "Error", Content = "Clipboard not supported.", Duration = 3, Icon = "x" })
+            pcall(function()
+                WindUI:Notify({ Title = "Error", Content = "Clipboard tidak didukung.", Duration = 3, Icon = "x" })
+            end)
         end
-    end
+    end,
 })
 
 Tabs.Settings:Section({
     Title = "UI Customization",
     TextXAlignment = "Left",
-    TextSize = 17
+    TextSize = 17,
 })
 
 local ThemeList = {}
-if WindUI.GetThemes then
-    for themeName, _ in pairs(WindUI:GetThemes()) do
-        table.insert(ThemeList, themeName)
+pcall(function()
+    if WindUI.GetThemes then
+        for themeName in pairs(WindUI:GetThemes()) do
+            table.insert(ThemeList, themeName)
+        end
     end
-    table.sort(ThemeList)
-end
+end)
+table.sort(ThemeList)
 if #ThemeList == 0 then
     ThemeList = { "Crimson", "Dark", "Rose", "Indigo", "Violet", "Emerald", "Amber", "Light" }
 end
@@ -298,27 +477,31 @@ Tabs.Settings:Dropdown({
     Callback = function(option)
         local chosen = type(option) == "table" and option[1] or option
         if WindUI.SetTheme then
-            WindUI:SetTheme(chosen)
+            pcall(function() WindUI:SetTheme(chosen) end)
         end
-    end
+    end,
 })
 
 Tabs.Settings:Keybind({
     Title = "Toggle Menu Keybind",
-    Desc = "Shortcut keyboard untuk buka/tutup UI",
+    Desc = "Shortcut keyboard untuk buka/tutup UI (PC)",
     Value = "LeftControl",
     Callback = function(keyName)
         pcall(function()
             Window:SetToggleKey(Enum.KeyCode[keyName])
         end)
-    end
+    end,
 })
 
-Window:SelectTab(1)
+pcall(function() Window:SelectTab(1) end)
 
-WindUI:Notify({
-    Title = "Project SAB Aurora x Reverse",
-    Content = "Loader ready! Click 'P' button or LeftControl to toggle UI.",
-    Duration = 5,
-    Icon = "flame"
-})
+pcall(function()
+    WindUI:Notify({
+        Title = "Project SAB Aurora x Reverse",
+        Content = buttonReady
+            and "Loader ready! Tap tombol 'P' untuk buka/tutup UI."
+            or "Loader ready, tapi tombol custom gagal dibuat — pakai tombol bawaan WindUI.",
+        Duration = 5,
+        Icon = "flame",
+    })
+end)
