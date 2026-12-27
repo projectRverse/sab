@@ -90,9 +90,9 @@ end)
 if not okWin or not Window then
     local ok2, err2 = pcall(function()
         Window = WindUI:CreateWindow({
-            Title = "Project SAB Aurora x Reverse",
+            Title = "Project SAB AuroraHub x KwantanHub",
             Icon = "flame",
-            Folder = "ProjectSABAuroraReverse",
+            Folder = "ProjectSABAuroraKwantan",
             Size = winSize,
         })
     end)
@@ -298,7 +298,7 @@ local function CreateScriptDropdown(tab, sectionTitle, scriptMap, dropdownTitle)
             if selectedScript and scriptMap[selectedScript] then
                 pcall(function()
                     WindUI:Notify({
-                        Title = "Project SAB Aurora x Reverse",
+                        Title = "Project SAB Aurora x Kwantan",
                         Content = "Executing: " .. tostring(selectedScript),
                         Duration = 3,
                         Icon = "terminal",
