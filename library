@@ -344,8 +344,8 @@ CreateScriptDropdown(Tabs.Farm, "Automation & Event Features", {
     ["Auto Buy Carpet"] = "https://pastebin.com/raw/1vMhQL0U",
     ["Auto Grab V1"] = "https://pastebin.com/raw/Ncrn0NWs",
     ["404 Auto Grab"] = "https://pastebin.com/raw/b6sir6sE",
-    ["Auto Open Present"] = "https://raw.githubusercontent.com/kanyehubontop/AutoBuyPresents/refs/heads/main/g2.lua",
-    ["Auto Fishing Crismast event"] = "https://raw.githubusercontent.com/kanyehubontop/SABAutoFish/refs/heads/main/fishhub.lua",
+    ["Auto Open Present"] = "",
+    ["Auto Fishing Crismast event"] = "",
 }, "Select Farm Script")
 
 ----------------------------------------------------------------------
